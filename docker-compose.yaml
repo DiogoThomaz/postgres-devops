@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  postgres-local:
+    image: postgres:17
+    container_name: postgres_max_performance
+    restart: unless-stopped
+
+    # --- Limites de recursos (ajuste conforme sua máquina) ---
+    # Se quiser SEM LIMITES, comente ou remova as linhas abaixo
+    mem_limit: 1g                 # Máximo de RAM que o container pode usar
+    #mem_reservation:             # Reserva garantida
+    cpus: '1'                     # Número máximo de CPUs (pode usar fração ex: '3.5')
+    # ---------------------------------------------------------
+
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: appdb
+      # Opcional: configurações adicionais via variáveis
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      # Volume persistente para os dados do banco
+      - postgres_data:/var/lib/postgresql/data
+      # Monta o arquivo de configuração customizado (read-only)
+      - ./postgresql.conf:/etc/postgresql/postgresql.conf:ro
+
+    # Comando de inicialização usando o arquivo de configuração
+    command: >
+      postgres
+      -c config_file=/etc/postgresql/postgresql.conf
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d appdb"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+    # Para I/O mais rápido (opcional, apenas Linux)
+    # devices:
+    #   - /dev/fuse
+    # Capabilities para melhor desempenho (opcional)
+    cap_add:
+      - SYS_RESOURCE
+
+volumes:
+  postgres_data:
+    name: postgres_max_data
